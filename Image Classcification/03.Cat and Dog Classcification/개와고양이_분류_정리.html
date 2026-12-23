@@ -1,0 +1,509 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>개와 고양이 분류</title>
+<style>
+:root{color-scheme:light;--ink:#10172a;--sub:#4a5470;--line:#d5daea;--blue:#1746d1;--pale:#edf1ff;--red:#e0322f;--green:#2f9e44}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:64px}
+body{margin:0;background:#fff;color:var(--ink);font:17px/1.7 Pretendard,"Malgun Gothic","Apple SD Gothic Neo",sans-serif;word-break:keep-all;overflow-x:clip}
+.band{padding:clamp(36px,5vw,72px) max(5vw,16px)}
+.in{max-width:1160px;margin:auto}
+h1{font-size:clamp(34px,5vw,52px);line-height:1.15;margin:0 0 20px;letter-spacing:-.02em}
+h2{font-size:clamp(27px,3.4vw,38px);line-height:1.25;margin:0 0 16px;letter-spacing:-.02em}
+h3{font-size:21px;margin:40px 0 10px}
+p,li{max-width:68ch}
+p{margin:0 0 16px}
+code{font-family:Consolas,"D2Coding",monospace;font-size:.93em;overflow-wrap:anywhere}
+p code,li code,td code{background:var(--pale);padding:2px 6px;border-radius:4px}
+.hero{background:var(--blue);color:#fff}
+.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(24px,4vw,56px);align-items:center}
+.pale{background:var(--pale)}
+.pale p code,.pale li code,.pale td code{background:#fff}
+nav{position:sticky;top:0;z-index:2;background:#fff;border-bottom:1px solid var(--line);display:flex;overflow-x:auto;padding:0 max(5vw,16px)}
+nav a{flex:none;padding:12px 16px 12px 0;color:var(--ink);text-decoration:none;font-size:15px}
+nav a:hover,nav a:focus-visible{color:var(--blue);text-decoration:underline}
+figure{margin:28px 0;background:#fff;padding:16px;border:1px solid var(--line);border-radius:8px}
+figcaption{font-size:15px;line-height:1.55;color:var(--sub);margin-top:12px}
+canvas,svg{display:block;width:100%;height:auto}
+canvas{border-radius:4px}
+.row{display:grid;gap:14px;grid-template-columns:repeat(var(--n),minmax(0,1fr))}
+.row b{display:block;font-size:15px;margin-top:6px;line-height:1.4}
+.row span{display:block;font-size:14px;color:var(--sub);line-height:1.45}
+.hero figure{margin:0;color:var(--ink);border:0}
+table{border-collapse:collapse;width:100%;margin:12px 0 24px;font-size:16px}
+th,td{text-align:left;padding:10px 12px 10px 0;border-bottom:1px solid var(--line);vertical-align:top}
+.code{position:relative;margin:16px 0 24px}
+pre{margin:0;background:#10172a;color:#e8ecfa;padding:20px;border-radius:8px;overflow-x:auto;font-size:15px;line-height:1.6;tab-size:4}
+pre .c{color:#93d3a2}
+.code button{position:absolute;top:8px;right:8px;min-height:36px;padding:0 14px;font:14px inherit;font-family:inherit;background:#2a3557;color:#fff;border:0;border-radius:4px;cursor:pointer}
+.code button:focus-visible{outline:3px solid #8fabff}
+.note{background:#fff0ef;padding:16px 20px;border-radius:8px;margin:20px 0}
+.note p{margin:0;max-width:80ch}
+figure:has(>svg){overflow-x:auto}figure>svg{min-width:580px}
+@media(max-width:760px){.two{grid-template-columns:minmax(0,1fr)}.row{grid-template-columns:repeat(var(--m,2),minmax(0,1fr))}table{font-size:14px}}
+@media print{nav,.code button{display:none}figure,pre{break-inside:avoid}pre{white-space:pre-wrap}}
+img{display:block;max-width:100%;height:auto;border-radius:4px}
+.big{font-size:clamp(28px,4vw,46px);font-weight:700;line-height:1.2;letter-spacing:-.02em}
+.flow{display:grid;grid-template-columns:repeat(var(--n),minmax(0,1fr));gap:26px}
+.flow div{position:relative;background:var(--pale);border-radius:6px;padding:16px 14px}
+.flow div:not(:last-child)::after{content:"→";position:absolute;right:-22px;top:50%;transform:translateY(-50%);font-size:18px}
+.flow b,.flow span{display:block;line-height:1.4}.flow span{overflow-wrap:anywhere;font-size:14px;color:var(--sub);margin-top:4px}
+.ph{aspect-ratio:3/2;display:grid;place-items:center;background:var(--pale);color:var(--sub);border-radius:4px;font-size:15px;text-align:center}
+@media(max-width:760px){.flow{grid-template-columns:minmax(0,1fr)}.flow div:not(:last-child)::after{content:"↓";right:50%;top:auto;bottom:-26px;transform:none}}
+</style>
+<style>
+.bars div{display:grid;grid-template-columns:34px 1fr 74px;gap:10px;align-items:center;line-height:2.1}
+.bars i{display:block;height:24px;background:var(--blue);border-radius:3px}
+.bars div:first-child i{background:var(--red)}
+.bars span:last-child{font-weight:700;text-align:right}
+.split{display:flex;color:#fff;font-weight:700;border-radius:6px;overflow:hidden;line-height:1.4;font-size:15px}
+.split div{padding:14px 10px}
+.res{display:flex;flex-wrap:wrap;gap:6px 28px;align-items:baseline;margin:20px 0}
+.res .big{color:var(--blue)}
+.scroll{overflow-x:auto}.scroll table{min-width:620px}
+.math{overflow-x:auto;font-size:19px;padding:6px 0 14px}
+math{font-size:1.1em}
+</style>
+</head>
+<body>
+<header class="band hero"><div class="in two">
+  <div>
+    <h1>CNN을 다섯 번 고쳐 점수를 1.618에서 0.184로 낮췄습니다</h1>
+    <p>Kaggle Dogs vs. Cats Redux 대회에서 개와 고양이 사진을 구분하는 모델을 직접 만들고 개선한 기록입니다.</p>
+    <p>평가 지표인 Log Loss는 낮을수록 좋은 점수입니다.</p>
+  </div>
+  <figure id="fig-score"><div class="bars" id="bars"></div><figcaption>버전별 Kaggle 제출 점수(Log Loss). 1차에서 2차로 갈 때 가장 크게 좋아졌습니다.</figcaption></figure>
+</div></header>
+<nav aria-label="목차"><a href="#comp">대회와 데이터</a><a href="#metric">평가 지표</a><a href="#eda">EDA</a><a href="#v1">1차</a><a href="#v2">2차 증강</a><a href="#v3">3차 채널</a><a href="#v4">4차 층</a><a href="#v5">5차 GAP</a><a href="#sum">정리</a></nav>
+<main>
+<section class="band" id="comp"><div class="in">
+  <h2>사진이 개일 확률을 맞히는 대회입니다</h2>
+  <p>이미지가 개(Dog)인지 고양이(Cat)인지 구분하는 딥러닝 모델을 개발하는 것이 목표입니다. 데이터 전처리부터 학습, 검증, 예측, 제출까지 머신러닝의 전체 과정을 경험하기 좋습니다.</p>
+  <figure id="fig-class" style="max-width:760px"><div class="row" style="--n:2"><div><canvas data-f="cat"></canvas><b>Cat: 라벨 0</b></div><div><canvas data-f="dog"></canvas><b>Dog: 라벨 1</b></div></div><figcaption>설명을 위해 새로 그린 그림이며, 대회 데이터의 사진이 아닙니다.</figcaption></figure>
+  <table><thead><tr><th>항목</th><th>설명</th></tr></thead><tbody>
+    <tr><td>대회명</td><td><a href="https://www.kaggle.com/competitions/dogs-vs-cats-redux-kernels-edition/overview">Dogs vs. Cats Redux: Kernels Edition</a></td></tr>
+    <tr><td>주최</td><td>Kaggle</td></tr><tr><td>분야</td><td>Computer Vision</td></tr><tr><td>주요 과제</td><td>Binary Image Classification</td></tr>
+    <tr><td>데이터 유형</td><td>RGB 컬러 이미지</td></tr><tr><td>분류 클래스</td><td>Dog (1), Cat (0)</td></tr><tr><td>평가 지표</td><td>Log Loss</td></tr>
+  </tbody></table>
+  <h3>데이터는 총 37,500장입니다</h3>
+  <figure id="fig-split"><div class="split"><div style="flex:20;background:var(--blue)">학습 20,000</div><div style="flex:5;background:var(--green)">검증 5,000</div><div style="flex:12.5;background:var(--ink)">테스트 12,500</div></div><figcaption>정답이 있는 Train 25,000장을 실습에서 80:20으로 나누어 학습과 검증에 썼습니다. Test 12,500장은 정답이 공개되지 않습니다.</figcaption></figure>
+  <ul><li><code>train.zip</code>: 학습용 이미지</li><li><code>test.zip</code>: 예측에 사용하는 테스트 이미지</li><li><code>sample_submission.csv</code>: 제출 형식 예시</li></ul>
+  <p>학습 이미지는 파일명에 정답이 들어 있습니다.</p>
+<pre class="out">train/
+├── cat.0.jpg
+├── cat.1.jpg
+├── ...
+├── dog.0.jpg
+├── dog.1.jpg
+└── ...
+
+test/
+├── 1.jpg
+├── 2.jpg
+├── 3.jpg
+└── ...</pre>
+</div></section>
+
+<section class="band pale" id="metric"><div class="in">
+  <h2>Log Loss는 자신 있게 틀릴수록 크게 벌점을 줍니다</h2>
+  <p>Log Loss(Binary Cross Entropy)는 예측한 확률과 실제 정답의 차이를 잽니다. 정답을 맞혔는지뿐 아니라 확률의 신뢰도까지 평가합니다.</p>
+  <div class="math"><math display="block"><mtext>Log Loss</mtext><mo>=</mo><mo>−</mo><mfrac><mn>1</mn><mi>N</mi></mfrac><munderover><mo>∑</mo><mrow><mi>i</mi><mo>=</mo><mn>1</mn></mrow><mi>N</mi></munderover><mo>[</mo><msub><mi>y</mi><mi>i</mi></msub><mi>log</mi><mo>(</mo><msub><mi>p</mi><mi>i</mi></msub><mo>)</mo><mo>+</mo><mo>(</mo><mn>1</mn><mo>−</mo><msub><mi>y</mi><mi>i</mi></msub><mo>)</mo><mi>log</mi><mo>(</mo><mn>1</mn><mo>−</mo><msub><mi>p</mi><mi>i</mi></msub><mo>)</mo><mo>]</mo></math></div>
+  <ul><li>N: 전체 이미지 수</li><li>y<sub>i</sub>: 실제 정답 (0 또는 1)</li><li>p<sub>i</sub>: 모델이 개라고 예측한 확률</li></ul>
+  <figure id="fig-logloss"><svg viewBox="0 0 800 360" role="img" aria-label="정답이 개일 때 예측 확률이 낮아질수록 Log Loss가 급격히 커지는 곡선" font-family="Malgun Gothic,sans-serif"></svg><figcaption>실제 정답이 Dog(1)일 때의 개별 Log Loss</figcaption></figure>
+  <h3>제출 파일에는 확률을 적습니다</h3>
+<pre class="out">id,label
+1,0.95
+2,0.03
+3,0.87
+4,0.12
+5,0.76</pre>
+  <ul><li><code>id</code>: 테스트 이미지 파일명의 번호</li><li><code>label</code>: Dog(1)일 확률 (0~1)</li></ul>
+  <div class="note"><p><strong>주의:</strong> 0 또는 1로 분류한 결과가 아니라 Dog일 <strong>확률</strong>을 <code>submission.csv</code>로 제출해야 합니다.</p></div>
+</div></section>
+
+<section class="band" id="eda"><div class="in">
+  <h2>EDA에서 크기와 선명도가 제각각임을 확인했습니다</h2>
+  <ul><li><strong>이미지마다 크기가 다릅니다.</strong> transforms로 크기를 맞춥니다.</li><li><strong>흐릿한 이미지가 있습니다.</strong> 1차에는 반영하지 않고, 2차에서 증강을 적용합니다.</li></ul>
+  <figure id="fig-resize"><div class="row" style="--n:2;--m:1"><div><canvas data-f="sizes"></canvas><b>원본: 크기와 비율이 제각각</b></div><div><canvas data-f="resized"></canvas><b>Resize 후: 모두 128×128</b><span>비율을 무시하고 맞추므로 조금 눌리거나 늘어납니다</span></div></div></figure>
+</div></section>
+
+<section class="band pale" id="v1"><div class="in">
+  <h2>1차: 기본 CNN으로 기준점을 만듭니다</h2>
+  <h3>Dataset은 이미지 준비를 한 번에 처리합니다</h3>
+  <p>Basic의 MNIST는 픽셀값이 CSV로 주어졌지만, 이번에는 이미지 파일입니다. 읽기, 크기 맞추기, 텐서 변환 같은 번거로운 일을 Dataset에 모아 둡니다.</p>
+<pre>class ImageDataset(Dataset):
+    def __init__(self, files, transform=None):
+        self.files = files
+        self.transform = transform
+
+    def __len__(self):
+        return len(self.files)
+
+    def __getitem__(self, idx):
+        file = self.files[idx]
+
+        image = Image.open(file).convert("RGB")
+        label = 0 if file.stem.startswith("cat.") else 1
+
+        if self.transform:
+            image = self.transform(image)
+
+        return image, label</pre>
+  <ul><li><code>image</code>: 파일을 열어 RGB 픽셀값을 가져옵니다.</li><li><code>label</code>: 파일 이름이 <code>cat.</code>으로 시작하면 0(고양이), 아니면 1(개)입니다.</li></ul>
+<pre>transform = transforms.Compose([
+    transforms.Resize((128, 128)),
+    transforms.ToTensor()
+])
+
+dataset = ImageDataset(training_files, transform=transform)</pre>
+  <p><code>Resize</code>는 크기를 맞추고, <code>ToTensor</code>는 픽셀값을 0~1 사이의 텐서로 바꿉니다. 평균과 표준편차를 쓰는 <code>Normalize</code>는 사용하지 않았습니다.</p>
+  <p>이어서 학습용과 검증용으로 나누고 DataLoader를 만듭니다. 나누는 부분은 원문에 빠져 있어 실습 노트북에서 가져왔습니다.</p>
+<pre>train_size = int(len(dataset) * 0.8)
+val_size = len(dataset) - train_size
+
+train_dataset, val_dataset = random_split(
+    dataset,
+    [train_size, val_size],
+    generator=torch.Generator().manual_seed(42)
+)
+
+train_loader = DataLoader(
+    train_dataset,
+    batch_size=32,
+    shuffle=True
+)
+
+val_loader = DataLoader(
+    val_dataset,
+    batch_size=32,
+    shuffle=False
+)</pre>
+  <h3>모델</h3>
+  <figure id="fig-arch1"><svg viewBox="0 0 920 222" role="img" aria-label="1차 모델 구조" font-family="Malgun Gothic,sans-serif"></svg><figcaption>상자가 높을수록 이미지가 크고, 넓을수록 채널이 많습니다. Conv 뒤의 풀링을 지날 때마다 크기가 절반이 됩니다.</figcaption></figure>
+<pre>class CNN(nn.Module):
+    def __init__(self):
+        super().__init__()
+
+        self.features = nn.Sequential(
+            nn.Conv2d(3, 32, kernel_size=3, padding=1),
+            nn.ReLU(),
+            nn.MaxPool2d(2),
+
+            nn.Conv2d(32, 64, kernel_size=3, padding=1),
+            nn.ReLU(),
+            nn.MaxPool2d(2),
+
+            nn.Conv2d(64, 128, kernel_size=3, padding=1),
+            nn.ReLU(),
+            nn.MaxPool2d(2)
+        )
+
+        self.classifier = nn.Sequential(
+            nn.Flatten(),
+            nn.Linear(128 * 16 * 16, 128),
+            nn.ReLU(),
+            nn.Linear(128, 2)
+        )
+
+    def forward(self, x):
+        x = self.features(x)
+        x = self.classifier(x)
+        return x</pre>
+  <p>Basic에서는 레이어를 하나씩 정의하고 순서를 모두 <code>forward</code>에 적었습니다. <code>nn.Sequential</code>은 레이어를 순서대로 묶어 두고, <code>forward</code>에는 묶음 사이의 순서만 적습니다. 구조가 한눈에 보여 더 직관적입니다.</p>
+  <h3>결과</h3>
+  <div class="res"><span class="big">1.61783</span><span>리더보드 1등은 0.03302</span></div>
+  <p>모든 사진에 0.5라고만 답해도 0.6931이므로, 1차 모델은 틀린 답에 지나치게 확신하고 있었습니다. 실습 기록을 보면 이유가 드러납니다. 학습 정확도는 99.6%인데 검증 정확도는 80.1%로, 학습 데이터를 외워 버린 <strong>과적합</strong>입니다.</p>
+  <figure id="fig-overfit"><svg viewBox="0 0 800 250" role="img" aria-label="1차는 학습 99.6 검증 80.1퍼센트, 2차는 학습 87.0 검증 90.5퍼센트" font-family="Malgun Gothic,sans-serif"></svg><figcaption>출처: 실습 폴더 README. 2차의 학습 정확도는 변형된 어려운 이미지로 잰 값이라 검증보다 낮을 수 있습니다.</figcaption></figure>
+</div></section>
+
+<section class="band" id="v2"><div class="in">
+  <h2>2차: 데이터 증강으로 외우기를 막습니다</h2>
+  <p>데이터가 전체적으로 크게 다르지 않아 약한 증강만 추가했습니다. 학습할 때마다 같은 사진도 조금씩 다르게 보입니다.</p>
+  <figure id="fig-aug"><div class="row" style="--n:4">
+    <div><canvas data-f="dog"></canvas><b>원본</b></div>
+    <div><canvas data-f="crop"></canvas><b>crop</b><span>넓이의 80~100%를 잘라 확대</span></div>
+    <div><canvas data-f="flip"></canvas><b>hflip</b><span>50% 확률로 좌우 반전</span></div>
+    <div><canvas data-f="rot"></canvas><b>rotation</b><span>±15도 안에서 회전</span></div>
+    <div><canvas data-f="color"></canvas><b>color</b><span>밝기·대비·채도 변화</span></div>
+    <div><canvas data-f="affine"></canvas><b>affine</b><span>이동하고 기울이기</span></div>
+    <div><canvas data-f="erase"></canvas><b>erasing</b><span>50% 확률로 일부 영역 지우기</span></div>
+    <div><canvas data-f="all"></canvas><b>모두 적용한 예</b></div>
+  </div><figcaption>효과를 알아보기 쉽게 하나씩 적용했습니다. 실제 학습에서는 무작위 값으로 함께 적용됩니다.</figcaption></figure>
+<pre>AUG = {
+    "hflip": True,      # 좌우 반전
+    "rotation": True,   # ±15도 회전
+    "crop": True,       # 랜덤 크롭 후 리사이즈 (확대/위치 변화)
+    "color": True,      # 밝기/대비/채도 변화
+    "affine": True,     # 이동/기울이기
+    "erasing": True,    # 일부 영역 지우기 (Random Erasing)
+}
+
+aug = []
+if AUG["crop"]:
+    aug.append(transforms.RandomResizedCrop(128, scale=(0.8, 1.0)))
+else:
+    aug.append(transforms.Resize((128, 128)))
+if AUG["hflip"]:
+    aug.append(transforms.RandomHorizontalFlip())
+if AUG["rotation"]:
+    aug.append(transforms.RandomRotation(15))
+if AUG["color"]:
+    aug.append(transforms.ColorJitter(brightness=0.2, contrast=0.2, saturation=0.2))
+if AUG["affine"]:
+    aug.append(transforms.RandomAffine(degrees=0, translate=(0.1, 0.1), shear=10))
+aug.append(transforms.ToTensor())
+if AUG["erasing"]:
+    aug.append(transforms.RandomErasing(p=0.5))  # ToTensor 뒤에 와야 함
+
+train_transform = transforms.Compose(aug)
+
+# 검증/테스트는 증강 없이
+transform = transforms.Compose([
+    transforms.Resize((128, 128)),
+    transforms.ToTensor()
+])</pre>
+  <h3>결과</h3>
+  <div class="res"><span class="big">0.26923</span><span>1.61783에서 약 1.35 감소</span></div>
+  <p>모델은 그대로인데 점수가 크게 좋아졌습니다. 증강의 효과가 큰 것으로 보입니다.</p>
+  <div class="note"><p><strong>보충:</strong> 실습 노트북에서는 2차부터 검증 loss가 5번 연속 나아지지 않으면 멈추고 가장 좋은 모델을 쓰는 <strong>Early Stopping</strong>도 함께 적용했습니다. 따라서 개선분 전체가 증강만의 효과라고 할 수는 없습니다.</p></div>
+</div></section>
+
+<section class="band pale" id="v3"><div class="in">
+  <h2>3차: 채널 수를 늘려 더 많은 특징을 봅니다</h2>
+  <p>두 번째 Conv2d의 출력을 64에서 128로, 세 번째를 128에서 256으로 늘리고 Linear도 256으로 맞췄습니다. 채널이 늘면 한 층에서 더 많은 종류의 특징을 뽑을 수 있습니다.</p>
+  <figure id="fig-arch3"><svg viewBox="0 0 920 222" role="img" aria-label="3차 모델 구조, 두 번째와 세 번째 층의 채널이 두 배" font-family="Malgun Gothic,sans-serif"></svg><figcaption>빨간색이 1차·2차 모델에서 바뀐 부분입니다.</figcaption></figure>
+  <div class="note"><p><strong>용어 확인:</strong> 원문 제목은 “커널 사이즈 늘리기”지만 <code>kernel_size</code>는 계속 3입니다. 실제로 늘린 것은 <strong>채널 수(필터 개수)</strong>입니다.</p></div>
+<pre>class CNN(nn.Module):
+    def __init__(self):
+        super().__init__()
+
+        self.features = nn.Sequential(
+            nn.Conv2d(3, 32, kernel_size=3, padding=1),
+            nn.ReLU(),
+            nn.MaxPool2d(2),
+
+            nn.Conv2d(32, 128, kernel_size=3, padding=1),
+            nn.ReLU(),
+            nn.MaxPool2d(2),
+
+            nn.Conv2d(128, 256, kernel_size=3, padding=1),
+            nn.ReLU(),
+            nn.MaxPool2d(2)
+        )
+
+        self.classifier = nn.Sequential(
+            nn.Flatten(),
+            nn.Linear(256 * 16 * 16, 256),
+            nn.ReLU(),
+            nn.Linear(256, 2)
+        )
+
+    def forward(self, x):
+        x = self.features(x)
+        x = self.classifier(x)
+        return x</pre>
+  <h3>결과</h3>
+  <div class="res"><span class="big">0.24483</span><span>0.26923에서 약 0.024 감소</span></div>
+  <p>좋아졌지만 파라미터가 429만 개에서 1,711만 개로 약 4배 늘어난 데 비하면 작은 향상입니다. 다음에는 채널을 넓히는 대신 층을 더 쌓아 봅니다.</p>
+</div></section>
+
+<section class="band" id="v4"><div class="in">
+  <h2>4차: 층을 하나 더 쌓고 Dropout을 넣습니다</h2>
+  <p>Conv2d 층을 추가하면 앞에서 뽑은 특징을 조합해 더 복잡한 특징을 만들 수 있습니다. 다만 너무 많이 쌓으면 오히려 성능이 떨어질 수 있으니 주의해야 합니다.</p>
+  <figure id="fig-arch4"><svg viewBox="0 0 920 222" role="img" aria-label="4차 모델 구조, Conv 4층과 Dropout" font-family="Malgun Gothic,sans-serif"></svg><figcaption>빨간색이 새로 추가된 부분입니다. 채널은 32, 64, 128로 되돌리고 256 층을 더했습니다.</figcaption></figure>
+  <h3>Dropout은 뉴런을 무작위로 쉬게 합니다</h3>
+  <p>학습 단계마다 일부 뉴런을 무작위로 비활성화해 특정 뉴런에 과도하게 의존하지 못하게 하는 과적합 방지 기법입니다. 덕분에 데이터의 다양한 패턴을 더 강건하게 학습합니다.</p>
+  <figure id="fig-dropout"><svg viewBox="0 0 900 290" role="img" aria-label="학습 단계마다 다른 뉴런이 꺼지고 예측할 때는 모두 켜지는 그림" font-family="Malgun Gothic,sans-serif"></svg><figcaption>코드의 <code>p=0.3</code>은 각 뉴런을 30% 확률로 끈다는 뜻입니다. 예측할 때는 <code>model.eval()</code>로 모두 켭니다.</figcaption></figure>
+<pre>class CNN(nn.Module):
+    def __init__(self):
+        super().__init__()
+
+        self.features = nn.Sequential(
+            nn.Conv2d(3, 32, kernel_size=3, padding=1),
+            nn.ReLU(),
+            nn.MaxPool2d(2),
+
+            nn.Conv2d(32, 64, kernel_size=3, padding=1),
+            nn.ReLU(),
+            nn.MaxPool2d(2),
+
+            nn.Conv2d(64, 128, kernel_size=3, padding=1),
+            nn.ReLU(),
+            nn.MaxPool2d(2),
+
+            nn.Conv2d(128, 256, kernel_size=3, padding=1),
+            nn.ReLU(),
+            nn.MaxPool2d(2)
+        )
+
+        self.classifier = nn.Sequential(
+            nn.Flatten(),
+            nn.Linear(256 * 8 * 8, 256),
+            nn.ReLU(),
+            nn.Dropout(p=0.3),
+            nn.Linear(256, 2)
+        )
+
+    def forward(self, x):
+        x = self.features(x)
+        x = self.classifier(x)
+        return x</pre>
+  <h3>결과</h3>
+  <div class="res"><span class="big">0.21543</span><span>0.24483에서 약 0.03 감소</span></div>
+  <p>파라미터는 458만 개로 3차의 약 4분의 1인데 점수는 더 좋습니다. 중간에 풀링이 한 번 더 들어가 마지막 특징 맵이 8×8로 작아졌기 때문에 Linear의 부담이 줄었습니다.</p>
+</div></section>
+
+<section class="band pale" id="v5"><div class="in">
+  <h2>5차: BatchNorm과 GAP으로 가볍고 안정적으로 만듭니다</h2>
+  <figure id="fig-arch5"><svg viewBox="0 0 920 222" role="img" aria-label="5차 모델 구조, Conv 5층과 GAP" font-family="Malgun Gothic,sans-serif"></svg><figcaption>Conv 층을 5개로 늘리고 모든 층에 BatchNorm을, 마지막에 GAP을 넣었습니다.</figcaption></figure>
+  <h3>GAP(Global Average Pooling)</h3>
+  <p>특징 맵의 채널마다 전체 공간의 평균을 내어 값 하나로 압축합니다. 보통 CNN 마지막에서 <code>Flatten</code> 대신 사용하며, 파라미터 수를 줄이고 과적합을 완화하는 데 도움을 줍니다.</p>
+  <figure id="fig-gap"><svg viewBox="0 0 900 300" role="img" aria-label="채널마다 4×4 값의 평균을 내어 숫자 하나로 만드는 그림" font-family="Malgun Gothic,sans-serif"></svg></figure>
+  <figure id="fig-param"><div class="row" style="--n:2;--m:1"><div><div class="big" style="color:var(--red)">4,195,074개</div><b>4차 분류기: Flatten + Linear 2개</b><span>16,384 → 256 → 2</span></div><div><div class="big" style="color:var(--blue)">1,026개</div><b>5차 분류기: GAP + Linear 1개</b><span>512 → 2</span></div></div><figcaption>분류기 부분의 파라미터 수(편향 포함)</figcaption></figure>
+  <h3>BatchNorm(Batch Normalization)</h3>
+  <p>중간 특징 맵을 미니배치의 평균과 분산으로 정규화합니다. 각 층에 들어가는 값의 분포와 크기를 조절해 학습을 안정시키고 더 빨리 수렴하도록 돕습니다.</p>
+  <figure id="fig-bn"><svg viewBox="0 0 900 270" role="img" aria-label="채널마다 제각각인 값의 분포가 평균 0, 분산 1 근처로 맞춰지는 그림" font-family="Malgun Gothic,sans-serif"></svg><figcaption>개념을 나타낸 그림입니다. 정규화한 뒤에는 학습되는 값으로 크기와 위치를 다시 조절합니다.</figcaption></figure>
+<pre>def conv_block(in_ch, out_ch):
+    return nn.Sequential(
+        nn.Conv2d(in_ch, out_ch, kernel_size=3, padding=1, bias=False),
+        nn.BatchNorm2d(out_ch),
+        nn.ReLU(),
+        nn.MaxPool2d(2)
+    )
+
+class CNN(nn.Module):
+    def __init__(self):
+        super().__init__()
+
+        # 128 -> 64 -> 32 -> 16 -> 8 -> 4
+        self.features = nn.Sequential(
+            conv_block(3, 32),
+            conv_block(32, 64),
+            conv_block(64, 128),
+            conv_block(128, 256),
+            conv_block(256, 512)
+        )
+
+        # Flatten 대신 Global Average Pooling
+        self.classifier = nn.Sequential(
+            nn.AdaptiveAvgPool2d(1),
+            nn.Flatten(),
+            nn.Dropout(0.4),
+            nn.Linear(512, 2)
+        )
+
+    def forward(self, x):
+        x = self.features(x)
+        x = self.classifier(x)
+        return x</pre>
+  <h3>결과</h3>
+  <div class="res"><span class="big">0.18391</span><span>처음으로 0.2 아래</span></div>
+  <p>다섯 버전 중 점수가 가장 좋고 파라미터는 157만 개로 가장 적습니다. 실습 노트북에서는 optimizer도 Adam에서 AdamW로 바꾸었습니다. 여러 요소를 함께 바꾼 결과라 각각의 기여도는 알 수 없습니다.</p>
+</div></section>
+
+<section class="band" id="sum"><div class="in">
+  <h2>크기를 키우는 것보다 과적합을 막는 것이 효과적이었습니다</h2>
+  <div class="scroll"><table><thead><tr><th>버전</th><th>바꾼 점</th><th>파라미터</th><th>검증 정확도</th><th>검증 loss</th><th>Kaggle 점수</th></tr></thead><tbody>
+    <tr><td>1차</td><td>기본 CNN (Conv 3층)</td><td>429만</td><td>80.06%</td><td>1.5038</td><td>1.61783</td></tr>
+    <tr><td>2차</td><td>데이터 증강, Early Stopping</td><td>429만</td><td>90.48%</td><td>0.2406</td><td>0.26923</td></tr>
+    <tr><td>3차</td><td>채널 수 확대</td><td>1,711만</td><td>91.00%</td><td>0.2185</td><td>0.24483</td></tr>
+    <tr><td>4차</td><td>Conv 4층, Dropout 0.3</td><td>458만</td><td>93.16%</td><td>0.1791</td><td>0.21543</td></tr>
+    <tr><td><strong>5차</strong></td><td>Conv 5층, BatchNorm, GAP, Dropout 0.4, AdamW</td><td><strong>157만</strong></td><td><strong>96.24%</strong></td><td><strong>0.0983</strong></td><td><strong>0.18391</strong></td></tr>
+  </tbody></table></div>
+  <p>파라미터와 검증 결과는 실습 폴더의 README, Kaggle 점수는 원문의 제출 화면에서 가져왔습니다. 1차의 검증 값은 마지막 epoch, 2~5차는 검증 loss가 가장 낮았던 모델 기준입니다.</p>
+  <ul><li><strong>증강부터:</strong> 모델을 바꾸지 않고도 가장 크게 좋아졌습니다.</li><li><strong>넓이보다 깊이:</strong> 채널만 늘린 3차보다 층을 쌓은 4차가 더 적은 파라미터로 더 좋았습니다.</li><li><strong>남은 거리:</strong> 1등 점수 0.03302와는 아직 차이가 있습니다. 직접 만든 CNN은 여기서 마무리하고 다음 단계로 넘어갑니다.</li></ul>
+</div></section>
+</main>
+<script>
+{
+const $$=(s,r=document)=>[...r.querySelectorAll(s)],svg=(id,h)=>document.querySelector('#fig-'+id+' svg').innerHTML=h;
+const B='#1746d1',R='#e0322f',G='#2f9e44',K='#10172a',S='#4a5470',P='#dbe4ff',M='text-anchor="middle"',BD='font-weight="700"';
+const T=(x,y,t,a='',z=17,f=K)=>`<text x="${x}" y="${y}" font-size="${z}" fill="${f}" ${a}>${t}</text>`,box=(x,y,w,h,f,a='')=>`<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${f}" ${a}/>`;
+const arrow=(x,y,w=26)=>`<path d="M${x} ${y}h${w}m-8 -7l8 7l-8 7" fill="none" stroke="${K}" stroke-width="2.5"/>`,ln=(a,b,c,d,s,w=1.5)=>`<path d="M${a} ${b}L${c} ${d}" stroke="${s}" stroke-width="${w}"/>`;
+
+const score=[1.61783,.26923,.24483,.21543,.18391];
+document.getElementById('bars').innerHTML=score.map((v,i)=>`<div><span>${i+1}차</span><i style="width:${v/score[0]*100}%"></i><span>${v.toFixed(3)}</span></div>`).join('');
+
+// Log Loss 곡선: -ln(p)
+{const X=p=>70+p*640,Y=v=>300-v*62;let h=ln(70,300,720,300,S)+ln(70,40,70,300,S);
+for(const p of[0,.25,.5,.75,1])h+=T(X(p),324,p,M,15,S);for(const v of[0,1,2,3,4])h+=T(58,Y(v)+5,v,'text-anchor="end"',15,S)+(v?ln(70,Y(v),720,Y(v),'#e6e9f3',1):'');
+h+=T(395,350,'개라고 예측한 확률',M,16)+T(70,24,'Log Loss','',16);
+h+=`<path d="M${Array.from({length:99},(_,i)=>{const p=.0183+i*(1-.0183)/98;return X(p).toFixed(1)+' '+Y(-Math.log(p)).toFixed(1)}).join('L')}" fill="none" stroke="${B}" stroke-width="4"/>`;
+for(const[p,dx,dy]of[[.1,16,-6],[.5,14,-14],[.9,-30,-20],[.99,-6,-52]]){const v=-Math.log(p),x=X(p),y=Y(v);h+=(p>.95?ln(x,y,x,y-44,S):'')+`<circle cx="${x}" cy="${y}" r="7" fill="${p<.5?R:B}"/>`+T(x+dx,y+dy,`${p.toFixed(2)} → ${v.toFixed(4)}`,(p>.8?M+' ':'')+BD,16)}svg('logloss',h)}
+
+// 과적합 비교
+svg('overfit',[['1차',[99.56,80.06]],['2차',[87.02,90.48]]].map(([n,v],i)=>T(10,52+i*120,n,BD,20)+['학습','검증'].map((t,j)=>{const y=24+i*120+j*42;return T(76,y+22,t)+box(130,y,560,30,'#eceff5')+box(130,y,5.6*v[j],30,j?B:'#8fa9f3')+T(704,y+22,v[j].toFixed(1)+'%',BD)}).join('')).join(''));
+
+// 모델 구조: 상자 높이 = 공간 크기, 너비 = 채널 수
+const HT={128:130,64:96,32:70,16:50,8:36,4:26},WD=c=>c<4?14:18+c/9;
+const arch=(id,st,tail,hot=[])=>{let x=14,h='';st.forEach(([c,s],i)=>{const w=WD(c),H=HT[s],cx=x+Math.max(w,60)/2,f=!i?K:hot.includes(i)?R:B;
+ h+=box(cx-w/2,95-H/2,w,H,f,'rx="3"')+T(cx,186,(i?'':'RGB ')+c+(i?'채널':''),M+' '+BD,15)+T(cx,208,s+'×'+s,M,14,S);x+=Math.max(w,60)+6;h+=arrow(x,95,22);x+=34});
+ tail.forEach(([t,u,r],i)=>{const w=u.length>6||t.length>7?92:70;h+=box(x,65,w,60,r?R:P,'rx="6"')+T(x+w/2,91,t,M+' '+BD,14,r?'#fff':K)+T(x+w/2,112,u,M,14,r?'#fff':S);x+=w+6;if(i<tail.length-1){h+=arrow(x,95,16);x+=24}});
+ svg(id,h)};
+arch('arch1',[[3,128],[32,64],[64,32],[128,16]],[['Flatten','32,768'],['Linear','128'],['출력','2']]);
+arch('arch3',[[3,128],[32,64],[128,32],[256,16]],[['Flatten','65,536',1],['Linear','256',1],['출력','2']],[2,3]);
+arch('arch4',[[3,128],[32,64],[64,32],[128,16],[256,8]],[['Flatten','16,384'],['Linear','256'],['Dropout','0.3',1],['출력','2']],[4]);
+arch('arch5',[[3,128],[32,64],[64,32],[128,16],[256,8],[512,4]],[['GAP','512',1],['Dropout','0.4'],['출력','2']],[5]);
+
+// Dropout
+svg('dropout',[['학습 단계 1',[1,4]],['학습 단계 2',[0,3]],['예측할 때',[]]].map(([n,off],i)=>{const o=i*305,a=[80,135,190],b=[50,92,134,176,218,260],c=[114,176];let h=T(o+130,24,n,M+' '+BD,18);
+ b.forEach((y,j)=>{if(!off.includes(j)){a.forEach(q=>h+=ln(o+40,q+15,o+135,y+5,'#b9c2d8',1.2));c.forEach(q=>h+=ln(o+135,y+5,o+230,q+5,'#b9c2d8',1.2))}});
+ a.forEach(y=>h+=`<circle cx="${o+40}" cy="${y+15}" r="14" fill="${K}"/>`);c.forEach(y=>h+=`<circle cx="${o+230}" cy="${y+5}" r="14" fill="${K}"/>`);
+ b.forEach((y,j)=>h+=off.includes(j)?`<circle cx="${o+135}" cy="${y+5}" r="14" fill="#fff" stroke="${R}" stroke-width="2.5" stroke-dasharray="5 4"/>`+ln(o+129,y-1,o+141,y+11,R,2.5)+ln(o+141,y-1,o+129,y+11,R,2.5):`<circle cx="${o+135}" cy="${y+5}" r="14" fill="${B}"/>`);return h}).join(''));
+
+// GAP
+{const m=[[1,3,2,0,4,8,6,2,3,7,5,1,0,2,3,1],[0,1,0,2,1,0,1,0,2,1,0,0,0,0,0,0],[5,6,4,5,7,8,6,4,5,6,8,7,4,5,3,5]],C=[[23,70,209],[224,50,47],[47,158,68]];
+svg('gap',m.map((v,k)=>{const o=20+k*300,av=v.reduce((a,b)=>a+b)/16;return T(o+66,26,'채널 '+(k+1),M+' '+BD)+v.map((n,i)=>{const t=n/8;return box(o+i%4*34,42+(i>>2)*34,31,31,`rgb(${C[k].map(q=>255+(q-255)*t|0)})`,'stroke="#d5daea"')+T(o+i%4*34+15.5,63+(i>>2)*34,n,M,15,t>.55?'#fff':K)}).join('')
+ +arrow(o+148,109,30)+box(o+192,84,62,50,`rgb(${C[k]})`,'rx="6"')+T(o+223,117,+av.toFixed(2),M+' '+BD,19,'#fff')+T(o+223,158,'평균',M,15,S)}).join('')+T(450,240,'4×4 특징 맵이 채널마다 숫자 하나로 줄어듭니다',M,18)+T(450,270,'5차 모델에서는 512채널 × 4×4 → 512개',M,16,S))}
+
+// BatchNorm
+{const bell=(cx,sd,c,w=1)=>`<path d="M${Array.from({length:81},(_,i)=>{const z=-3.2+i*.08;return(cx+z*sd).toFixed(1)+' '+(200-150*Math.exp(-z*z/2)*w).toFixed(1)}).join('L')}Z" fill="${c}" fill-opacity=".28" stroke="${c}" stroke-width="3"/>`;
+svg('bn',T(190,28,'정규화 전',M+' '+BD,18)+ln(20,200,370,200,S)+bell(90,18,B,.95)+bell(200,42,R,.6)+bell(320,14,G,1)+T(190,232,'채널마다 위치와 폭이 다름',M,16,S)+arrow(410,130,70)+T(445,110,'BatchNorm',M,15)
++T(690,28,'정규화 후',M+' '+BD,18)+ln(520,200,870,200,S)+bell(687,42,B,.95)+bell(692,44,R,.98)+bell(690,40,G,.92)+ln(690,200,690,208,S)+T(690,232,'평균 0, 분산 1 근처로 맞춰짐',M,16,S))}
+
+// 그림
+const W=320,mk=(w=W,h=W)=>{const c=document.createElement('canvas');c.width=w;c.height=h;return c};
+const el=(g,c,x,y,a,b=a,r=0)=>{g.fillStyle=c;g.beginPath();g.ellipse(x,y,a,b,r,0,7);g.fill()},poly=(g,c,q)=>{g.fillStyle=c;g.beginPath();q.forEach(v=>g.lineTo(...v));g.fill()};
+const animal={cat(g){el(g,'#d97b2b',0,150,104,90);el(g,'#fbe3c4',0,156,54,74);
+  for(const m of[1,-1]){g.save();g.scale(m,1);poly(g,'#e88d38',[[-98,-24],[-90,-136],[-16,-74]]);poly(g,'#f5b7a6',[[-83,-54],[-79,-112],[-38,-76]]);g.restore()}
+  el(g,'#ee9640',0,0,106,86);el(g,'#fbe3c4',0,44,52,36);g.strokeStyle='#b85f1c';g.lineWidth=9;g.lineCap='round';
+  for(const[a,b,d,e]of[[0,-80,0,-50],[-24,-76,-20,-52],[24,-76,20,-52],[-98,-6,-76,0],[98,-6,76,0],[-96,16,-74,16],[96,16,74,16]]){g.beginPath();g.moveTo(a,b);g.lineTo(d,e);g.stroke()}
+  for(const x of[-42,42]){el(g,'#fff',x,-12,24,21);el(g,'#5a9e3f',x,-12,19);el(g,'#14201a',x,-12,7,16);el(g,'#fff',x+5,-19,4)}
+  poly(g,'#c8505a',[[-12,22],[12,22],[0,35]]);g.strokeStyle='#5b3218';g.lineWidth=4;for(const[x,a,b]of[[-13,.1,2.6],[13,.5,3.04]]){g.beginPath();g.arc(x,36,13,a,b);g.stroke()}
+  g.strokeStyle='#fff';g.lineWidth=3;for(const m of[1,-1])for(const[a,b]of[[22,14],[32,32],[42,52]]){g.beginPath();g.moveTo(m*46,a);g.lineTo(m*138,b);g.stroke()}},
+ dog(g){el(g,'#c79a63',0,150,108,92);el(g,'#fff6e6',0,158,56,78);g.fillStyle='#d5322f';g.beginPath();g.roundRect(-66,74,132,18,9);g.fill();el(g,'#ffd84d',0,100,13);
+  el(g,'#dcb37c',0,-8,90,94);el(g,'#fff6e6',0,-46,17,48);
+  el(g,'#7d4f2a',-92,2,30,70,.22);el(g,'#7d4f2a',92,2,30,70,-.22);el(g,'#8f5d34',44,-24,32,30);
+  el(g,'#fff6e6',0,40,54,42);for(const x of[-40,42]){el(g,'#241812',x,-18,13,15);el(g,'#fff',x+4,-24,4.5)}
+  g.fillStyle='#e8707c';g.beginPath();g.roundRect(-14,52,28,42,14);g.fill();el(g,'#241812',0,20,20,14);el(g,'#6b625e',-6,15,6,3);
+  g.strokeStyle='#4a2f1c';g.lineWidth=4.5;g.lineCap='round';g.beginPath();g.moveTo(0,32);g.lineTo(0,46);g.stroke();for(const[x,a,b]of[[-15,.1,2.7],[15,.44,3.04]]){g.beginPath();g.arc(x,44,15,a,b);g.stroke()}}};
+const scene=(k,w=W,h=W)=>{const c=mk(w,h),g=c.getContext('2d'),s=Math.min(w,h)/W;g.fillStyle=k=='cat'?'#a9d5dc':'#bfe3f7';g.fillRect(0,0,w,h);
+ g.fillStyle=k=='cat'?'#c98d5b':'#74b860';g.fillRect(0,h*.78,w,h);if(k=='dog'){el(g,'#ffd84d',w-34*s,34*s,20*s);el(g,'#fff',42*s,46*s,30*s,13*s);el(g,'#fff',62*s,38*s,22*s,14*s)}
+ g.translate(w/2,h/2+16*s);g.scale(s,s);animal[k](g);return c};
+const cat=scene('cat'),dog=scene('dog');
+const on=(f,bg='#000')=>()=>{const c=mk(),g=c.getContext('2d');g.fillStyle=bg;g.fillRect(0,0,W,W);f(g);return c};
+const at=(g,f)=>{g.save();g.translate(W/2,W/2);f();g.drawImage(dog,-W/2,-W/2);g.restore()};
+// 1.1² = 1.21 → 넓이 약 83%만 남는 확대
+const SRC=[['cat',300,200],['dog',170,250],['cat',120,120]];
+const strip=sq=>()=>{const c=mk(660,270),g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,660,270);let x=10;SRC.forEach(([k,w,h])=>{const s=scene(k,w,h);sq?g.drawImage(s,x+20,55,160,160):g.drawImage(s,x,(270-h)/2);x+=sq?215:w+25});return c};
+const F={cat:()=>cat,dog:()=>dog,sizes:strip(0),resized:strip(1),
+ crop:on(g=>g.drawImage(dog,6,24,291,291,0,0,W,W)),flip:on(g=>at(g,()=>g.scale(-1,1))),rot:on(g=>at(g,()=>g.rotate(-.24))),
+ color:on(g=>{g.filter='brightness(1.08) contrast(1.06) saturate(1.2)';g.drawImage(dog,0,0)}),
+ affine:on(g=>at(g,()=>{g.translate(28,-14);g.transform(1,0,.17,1,0,0)})),
+ erase:on(g=>{g.drawImage(dog,0,0);g.fillStyle='#000';g.fillRect(176,64,96,82)}),
+ all:on(g=>{g.filter='brightness(.88) saturate(.85)';at(g,()=>{g.translate(-14,10);g.rotate(.18);g.scale(-1.08,1.08);g.transform(1,0,-.1,1,0,0)});g.filter='none';g.fillStyle='#000';g.fillRect(40,196,84,62)})};
+for(const c of $$('canvas')){const s=F[c.dataset.f]();c.width=s.width;c.height=s.height;c.getContext('2d').drawImage(s,0,0);c.setAttribute('role','img');c.setAttribute('aria-label',c.parentElement.querySelector('b').textContent+' 그림')}
+for(const p of $$('pre')){
+  const text=p.textContent;p.innerHTML=p.innerHTML.replace(/#.*/g,m=>`<span class="c">${m}</span>`);
+  const d=document.createElement('div');d.className='code';p.replaceWith(d);d.append(p);
+  if(p.matches('.out'))continue;
+  const b=document.createElement('button');b.textContent='복사';d.append(b);
+  b.onclick=async()=>{try{await navigator.clipboard.writeText(text);b.textContent='복사됨'}catch{getSelection().selectAllChildren(p);b.textContent='Ctrl+C로 복사'}setTimeout(()=>b.textContent='복사',1800)};
+}
+}
+</script>
+</body>
+</html>

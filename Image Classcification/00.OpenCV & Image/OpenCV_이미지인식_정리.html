@@ -1,0 +1,521 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>OpenCV와 이미지 인식</title>
+<style>
+:root{color-scheme:light;--ink:#10172a;--sub:#4a5470;--line:#d5daea;--blue:#1746d1;--pale:#edf1ff;--red:#e0322f;--green:#2f9e44}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:64px}
+body{margin:0;background:#fff;color:var(--ink);font:17px/1.7 Pretendard,"Malgun Gothic","Apple SD Gothic Neo",sans-serif;word-break:keep-all;overflow-x:clip}
+.band{padding:clamp(36px,5vw,72px) max(5vw,16px)}
+.in{max-width:1160px;margin:auto}
+h1{font-size:clamp(34px,5vw,52px);line-height:1.15;margin:0 0 20px;letter-spacing:-.02em}
+h2{font-size:clamp(27px,3.4vw,38px);line-height:1.25;margin:0 0 16px;letter-spacing:-.02em}
+h3{font-size:21px;margin:40px 0 10px}
+p,li{max-width:68ch}
+p{margin:0 0 16px}
+code{font-family:Consolas,"D2Coding",monospace;font-size:.93em;overflow-wrap:anywhere}
+p code,li code,td code{background:var(--pale);padding:2px 6px;border-radius:4px}
+.hero{background:var(--blue);color:#fff}
+.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(24px,4vw,56px);align-items:center}
+.pale{background:var(--pale)}
+.pale p code,.pale li code,.pale td code{background:#fff}
+nav{position:sticky;top:0;z-index:2;background:#fff;border-bottom:1px solid var(--line);display:flex;overflow-x:auto;padding:0 max(5vw,16px)}
+nav a{flex:none;padding:12px 16px 12px 0;color:var(--ink);text-decoration:none;font-size:15px}
+nav a:hover,nav a:focus-visible{color:var(--blue);text-decoration:underline}
+figure{margin:28px 0;background:#fff;padding:16px;border:1px solid var(--line);border-radius:8px}
+figcaption{font-size:15px;line-height:1.55;color:var(--sub);margin-top:12px}
+canvas,svg{display:block;width:100%;height:auto}
+canvas{border-radius:4px}
+.row{display:grid;gap:14px;grid-template-columns:repeat(var(--n),minmax(0,1fr))}
+.row b{display:block;font-size:15px;margin-top:6px;line-height:1.4}
+.row span{display:block;font-size:14px;color:var(--sub);line-height:1.45}
+.hero figure{margin:0;color:var(--ink);border:0}
+.grid12{display:grid;grid-template-columns:repeat(12,1fr);font:clamp(8px,1.05vw,13px)/1 Consolas,monospace}
+.grid12 i{font-style:normal;aspect-ratio:1;display:grid;place-items:center}
+#fig-numbers .grid12{border:solid var(--line);border-width:1px 0 0 1px}
+#fig-numbers .grid12 i{border:solid var(--line);border-width:0 1px 1px 0}
+.bits{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:6px;text-align:center}
+.bits i{font-style:normal;background:var(--blue);color:#fff;font-size:24px;font-weight:700;padding:10px 0;border-radius:4px}
+.bits small{font-size:14px;color:var(--sub)}
+table{border-collapse:collapse;width:100%;margin:12px 0 24px;font-size:16px}
+th,td{text-align:left;padding:10px 12px 10px 0;border-bottom:1px solid var(--line);vertical-align:top}
+.code{position:relative;margin:16px 0 24px}
+pre{margin:0;background:#10172a;color:#e8ecfa;padding:20px;border-radius:8px;overflow-x:auto;font-size:15px;line-height:1.6;tab-size:4}
+pre .c{color:#93d3a2}
+.code button{position:absolute;top:8px;right:8px;min-height:36px;padding:0 14px;font:14px inherit;font-family:inherit;background:#2a3557;color:#fff;border:0;border-radius:4px;cursor:pointer}
+.code button:focus-visible{outline:3px solid #8fabff}
+.note{background:#fff0ef;padding:16px 20px;border-radius:8px;margin:20px 0}
+.note p{margin:0;max-width:80ch}
+figure:has(>svg){overflow-x:auto}figure>svg{min-width:580px}
+@media(max-width:760px){.two{grid-template-columns:minmax(0,1fr)}.row{grid-template-columns:repeat(var(--m,2),minmax(0,1fr))}table{font-size:14px}.hero .grid12{font-size:10px}#fig-numbers .grid12{font-size:clamp(9px,2.8vw,14px)}}
+@media print{nav,.code button{display:none}figure,pre{break-inside:avoid}pre{white-space:pre-wrap}}
+</style>
+</head>
+<body>
+
+<header class="band hero"><div class="in two">
+  <div>
+    <h1>컴퓨터에게 이미지는 숫자표입니다</h1>
+    <p>오른쪽은 웃고 있는 12×12 픽셀 이미지입니다. 0에 가까울수록 검은색, 255에 가까울수록 흰색입니다.</p>
+    <p>이 숫자를 읽고, 바꾸고, 분석하는 도구가 OpenCV입니다.</p>
+  </div>
+  <figure id="fig-face"><div class="grid12" role="img" aria-label="웃는 얼굴 12×12 픽셀 아트. 각 칸에 밝기 값이 적혀 있음"></div></figure>
+</div></header>
+
+<nav aria-label="목차"><a href="#pixel">픽셀과 숫자</a><a href="#opencv">OpenCV</a><a href="#load">이미지 로드</a><a href="#video">동영상</a><a href="#webcam">웹캠</a><a href="#aug">데이터 증강</a><a href="#care">주의할 점</a></nav>
+
+<main>
+<section class="band" id="pixel"><div class="in">
+  <h2>이미지 데이터는 전부 픽셀별 숫자값입니다</h2>
+  <div class="two">
+    <div>
+      <p>위의 얼굴에서 색을 빼면 컴퓨터가 보는 모습이 됩니다. 눈과 입 자리에만 작은 숫자가 모여 있습니다.</p>
+      <h3>왜 최대값이 255일까요?</h3>
+      <p>픽셀 하나를 1바이트에 저장하기 때문입니다. 1바이트는 8비트이고, 1비트가 늘 때마다 표현할 수 있는 경우의 수는 2배가 됩니다. 8비트면 2⁸ = 256가지이고, 0부터 세므로 최대값은 255입니다.</p>
+    </div>
+    <figure id="fig-numbers"><div class="grid12" role="img" aria-label="같은 얼굴을 색 없이 숫자로만 나타낸 표"></div><figcaption>같은 이미지를 컴퓨터가 보는 방식</figcaption></figure>
+  </div>
+  <figure id="fig-byte"><div class="bits"></div><figcaption>8비트가 모두 1일 때: 128+64+32+16+8+4+2+1 = <strong>255</strong></figcaption></figure>
+
+  <h3>컬러는 픽셀마다 숫자가 3개입니다</h3>
+  <p>흑백은 1픽셀당 1바이트입니다. 컬러는 빨강(R), 초록(G), 파랑(B) 값이 모두 필요해서 1픽셀당 3바이트가 들어갑니다.</p>
+  <figure id="fig-channels"><div class="row" style="--n:4">
+    <div><canvas data-f="none"></canvas><b>컬러 이미지</b><span>1픽셀 = 3바이트</span></div>
+    <div><canvas data-f="blue"></canvas><b style="color:var(--blue)">B 채널</b><span>파랑 값만</span></div>
+    <div><canvas data-f="green"></canvas><b style="color:var(--green)">G 채널</b><span>초록 값만</span></div>
+    <div><canvas data-f="red"></canvas><b style="color:var(--red)">R 채널</b><span>빨강 값만</span></div>
+  </div></figure>
+
+  <h3>사진이 판단이 되기까지</h3>
+  <figure id="fig-pipeline"><div class="row" style="--n:5">
+    <div><canvas data-f="none"></canvas><b>1. 로드</b><span>이미지 파일을 읽습니다</span></div>
+    <div><canvas data-f="pixel"></canvas><b>2. 픽셀값 받기</b><span>픽셀 단위로 뜯습니다</span></div>
+    <div><canvas data-f="gray"></canvas><b>3. 데이터 전처리</b><span>예: 흑백 변환</span></div>
+    <div><canvas data-f="edge"></canvas><b>4. 특징 추출</b><span>예: 윤곽선</span></div>
+    <div><canvas data-f="box"></canvas><b>5. 판단</b><span>예: “자동차”</span></div>
+  </div></figure>
+</div></section>
+
+<section class="band pale" id="opencv"><div class="in">
+  <h2>OpenCV는 AI 모델이 아니라 이미지를 다루는 도구입니다</h2>
+  <p>OpenCV(Open Source Computer Vision Library)는 이미지와 동영상을 읽고, 변환하고, 분석하기 위한 오픈소스 컴퓨터 비전 라이브러리입니다. C++ 기반으로 개발되었고 Python 등 여러 언어에서 쓸 수 있습니다.</p>
+  <p>인공지능 모델 그 자체는 아니지만, YOLO나 CNN 같은 모델과 함께 전처리·시각화·영상 입력에 폭넓게 사용합니다.</p>
+</div></section>
+
+<section class="band" id="load"><div class="in">
+  <h2>이미지 로드: 파일을 NumPy 배열로 바꾸기</h2>
+  <p>저장된 이미지 파일을 Python에서 쓸 수 있도록 읽는 과정으로, <code>cv2.imread()</code>를 사용합니다. 결과는 픽셀값이 담긴 NumPy 배열(<code>ndarray</code>)이며, 컬러 이미지는 일반적으로 <code>(높이, 너비, 채널)</code> 형태의 3차원 배열입니다.</p>
+  <figure id="fig-shape">
+    <svg viewBox="0 0 800 330" role="img" aria-label="1080×1920 크기의 B, G, R 판 세 장이 겹쳐 하나의 컬러 이미지가 되는 그림" font-family="Malgun Gothic,sans-serif">
+      <g stroke="#fff" stroke-width="3"><rect x="210" y="30" width="352" height="198" fill="#e0322f"/><rect x="160" y="62" width="352" height="198" fill="#2f9e44"/><rect x="110" y="94" width="352" height="198" fill="#1746d1"/></g>
+      <g fill="#fff" font-size="22" font-weight="700"><text x="530" y="60">R</text><text x="480" y="92">G</text><text x="126" y="126">B</text></g>
+      <g fill="#10172a" font-size="18"><text x="286" y="320" text-anchor="middle">너비 1920</text><text x="98" y="198" text-anchor="end">높이 1080</text><text x="590" y="120">채널 3</text><text x="590" y="150" fill="#4a5470" font-size="16">B → G → R 순서</text></g>
+    </svg>
+    <figcaption><code>image.shape</code>가 <code>(1080, 1920, 3)</code>이라는 말의 뜻</figcaption>
+  </figure>
+  <h3>주요 함수</h3>
+  <table><thead><tr><th>함수</th><th>설명</th></tr></thead><tbody>
+    <tr><td><code>cv2.imread()</code></td><td>이미지 파일 읽기</td></tr>
+    <tr><td><code>cv2.imshow()</code></td><td>이미지 화면 출력</td></tr>
+    <tr><td><code>cv2.waitKey()</code></td><td>키보드 입력 대기</td></tr>
+    <tr><td><code>cv2.destroyAllWindows()</code></td><td>OpenCV 창 닫기</td></tr>
+    <tr><td><code>cv2.imwrite()</code></td><td>이미지 파일 저장</td></tr>
+  </tbody></table>
+  <h3>예제 코드</h3>
+<pre>import cv2
+
+# 이미지 불러오기
+image = cv2.imread("1.jpg")
+
+if image is None:
+    raise FileNotFoundError("이미지를 찾을 수 없습니다.")
+
+# 이미지 정보 출력
+print("이미지 크기:", image.shape)
+print("이미지 데이터 타입:", image.dtype)
+
+# 이미지 출력
+cv2.imshow("Image", image)
+
+# 키보드 입력이 있을 때까지 대기
+cv2.waitKey(0)
+
+# 모든 창 닫기
+cv2.destroyAllWindows()</pre>
+  <p>1920×1080 크기의 컬러 이미지를 불러왔다면 이렇게 출력됩니다.</p>
+<pre>이미지 크기: (1080, 1920, 3)
+이미지 데이터 타입: uint8</pre>
+  <p>마지막 <code>3</code>은 BGR(Blue, Green, Red) 채널입니다. OpenCV는 일반적으로 RGB가 아닌 <strong>BGR 순서</strong>로 컬러 이미지를 처리합니다. 순서를 바꿔 읽으면 색이 이렇게 달라집니다.</p>
+  <figure id="fig-bgr"><div class="row" style="--n:2">
+    <div><canvas data-f="none"></canvas><b>채널 순서를 맞게 해석</b></div>
+    <div><canvas data-f="swap"></canvas><b>BGR을 RGB로 잘못 해석</b><span>빨강과 파랑이 뒤바뀝니다</span></div>
+  </div></figure>
+</div></section>
+
+<section class="band pale" id="video"><div class="in">
+  <h2>동영상 출력: 이미지를 한 장씩 이어서 보여주기</h2>
+  <p>동영상은 여러 장의 이미지(프레임)가 시간 순서대로 이어진 것입니다. OpenCV는 <code>cv2.VideoCapture()</code>로 파일을 열고 프레임 단위로 읽어 처리합니다. 30FPS 동영상은 1초에 30장을 표시합니다.</p>
+  <figure id="fig-frames"><div class="row" style="--n:5" id="frames"></div><figcaption>30FPS라면 프레임 간격은 1000 ÷ 30 ≈ 33ms입니다. 그림은 움직임이 잘 보이도록 10프레임마다 한 장씩 뽑았습니다.</figcaption></figure>
+  <h3>주요 함수</h3>
+  <table><thead><tr><th>함수</th><th>설명</th></tr></thead><tbody>
+    <tr><td><code>cv2.VideoCapture()</code></td><td>동영상 파일 열기</td></tr>
+    <tr><td><code>cap.read()</code></td><td>프레임 읽기</td></tr>
+    <tr><td><code>cap.isOpened()</code></td><td>동영상 열기 성공 여부 확인</td></tr>
+    <tr><td><code>cap.get()</code></td><td>FPS, 해상도 등의 정보 확인</td></tr>
+    <tr><td><code>cap.release()</code></td><td>동영상 자원 해제</td></tr>
+  </tbody></table>
+  <h3>예제 코드</h3>
+<pre>import cv2
+
+# 동영상 불러오기
+cap = cv2.VideoCapture("video.mp4")
+
+if not cap.isOpened():
+    raise RuntimeError("동영상을 열 수 없습니다.")
+
+# FPS 확인
+fps = cap.get(cv2.CAP_PROP_FPS)
+print("FPS:", fps)
+
+while True:
+    # 프레임 읽기
+    ret, frame = cap.read()
+
+    # 동영상이 끝나면 반복 종료
+    if not ret:
+        break
+
+    # 프레임 출력
+    cv2.imshow("Video", frame)
+
+    # q 키를 누르면 종료
+    if cv2.waitKey(max(1, int(1000 / fps))) &amp; 0xFF == ord("q"):
+        break
+
+cap.release()
+cv2.destroyAllWindows()</pre>
+  <p><code>cap.read()</code>는 두 개의 값을 반환합니다.</p>
+  <ul><li><code>ret</code>: 프레임을 정상적으로 읽었는지 나타내는 Boolean 값</li><li><code>frame</code>: 실제 이미지 데이터(NumPy 배열)</li></ul>
+  <p><code>cv2.waitKey()</code>는 밀리초 단위로 키 입력을 기다립니다. 30FPS 영상이라면 <code>cv2.waitKey(33)</code>을 쓸 수 있습니다. 단, 실제 재생 속도는 영상 처리 시간과 시스템 성능에 따라 달라질 수 있습니다.</p>
+  <div class="note"><p><strong>보충:</strong> 파일에 따라 FPS를 읽지 못해 <code>fps</code>가 0이 되면 <code>1000 / fps</code>에서 오류가 납니다. <code>fps = cap.get(cv2.CAP_PROP_FPS) or 30</code>처럼 기본값을 두면 안전합니다.</p></div>
+</div></section>
+
+<section class="band" id="webcam"><div class="in">
+  <h2>웹캠 출력: 끝나지 않는 동영상</h2>
+  <p>연결된 웹캠의 영상을 실시간으로 받아 처리할 수 있습니다. 동영상 파일과 달리 카메라에서 새 프레임이 계속 전달됩니다. 얼굴 인식, 객체 탐지, 실시간 모션 감지 같은 프로젝트의 기초가 됩니다.</p>
+  <figure id="fig-webcam"><div class="row" style="--n:3;--m:1">
+    <div><canvas data-s="cam" data-f="none"></canvas><b>카메라 원본</b><span><code>cap.read()</code></span></div>
+    <div><canvas data-s="cam" data-f="flip"></canvas><b>좌우 반전</b><span><code>cv2.flip(frame, 1)</code> — 거울처럼 보입니다</span></div>
+    <div><canvas data-s="cam" data-f="gray"></canvas><b>흑백 변환</b><span><code>cv2.cvtColor(frame, cv2.COLOR_BGR2GRAY)</code></span></div>
+  </div></figure>
+  <h3>예제 코드</h3>
+<pre>import cv2
+
+# 기본 웹캠 실행
+cap = cv2.VideoCapture(0)
+
+if not cap.isOpened():
+    raise RuntimeError("웹캠을 실행할 수 없습니다.")
+
+while True:
+    # 카메라 프레임 읽기
+    ret, frame = cap.read()
+
+    if not ret:
+        break
+
+    # 좌우 반전
+    frame = cv2.flip(frame, 1)
+
+    # 웹캠 화면 출력
+    cv2.imshow("Webcam", frame)
+
+    # q 키를 누르면 종료
+    if cv2.waitKey(1) &amp; 0xFF == ord("q"):
+        break
+
+cap.release()
+cv2.destroyAllWindows()</pre>
+  <p><code>cv2.VideoCapture(0)</code>의 <code>0</code>은 카메라 장치 번호입니다. 일반적으로 <code>0</code>은 기본 카메라이고, 여러 대가 연결되어 있다면 <code>1</code>, <code>2</code> 등을 사용합니다.</p>
+  <h3>실습: 웹캠을 흑백 영상으로 변환하기</h3>
+<pre>import cv2
+
+cap = cv2.VideoCapture(0)
+
+while cap.isOpened():
+    ret, frame = cap.read()
+
+    if not ret:
+        break
+
+    # BGR 이미지를 흑백으로 변환
+    gray = cv2.cvtColor(
+        frame,
+        cv2.COLOR_BGR2GRAY
+    )
+
+    # 원본 이미지
+    cv2.imshow("Original", frame)
+
+    # 흑백 이미지
+    cv2.imshow("Grayscale", gray)
+
+    if cv2.waitKey(1) &amp; 0xFF == ord("q"):
+        break
+
+cap.release()
+cv2.destroyAllWindows()</pre>
+</div></section>
+
+<section class="band pale" id="aug"><div class="in">
+  <h2>데이터 증강: 한 장으로 여러 장의 학습 데이터 만들기</h2>
+  <p>기존 이미지를 변형해 새로운 학습 데이터를 만드는 기술입니다. 딥러닝 모델은 다양한 환경의 이미지를 학습할수록 새로운 데이터에 일반화할 가능성이 높아지지만, 충분한 데이터를 직접 모으기는 어렵기 때문에 사용합니다.</p>
+  <figure id="fig-augment"><div class="row" style="--n:4">
+    <div><canvas data-f="none"></canvas><b>원본</b></div>
+    <div><canvas data-f="flip"></canvas><b>좌우 반전</b><span>이미지를 좌우로 뒤집기<br><code>cv2.flip()</code></span></div>
+    <div><canvas data-f="rotate"></canvas><b>회전</b><span>특정 각도만큼 회전 (30도)<br><code>cv2.warpAffine()</code></span></div>
+    <div><canvas data-f="resize"></canvas><b>크기 변경</b><span>확대 또는 축소 (224×224)<br><code>cv2.resize()</code></span></div>
+    <div><canvas data-f="bright"></canvas><b>밝기 조절</b><span>밝기 증가 또는 감소 (+50)<br><code>cv2.convertScaleAbs()</code></span></div>
+    <div><canvas data-f="blur"></canvas><b>블러</b><span>흐림 효과 적용<br><code>cv2.GaussianBlur()</code></span></div>
+    <div><canvas data-f="noise"></canvas><b>노이즈 추가</b><span>임의의 잡음 추가 (표준편차 20)<br>NumPy 활용</span></div>
+  </div><figcaption>한 장의 예시 그림에 각 변형을 적용한 결과입니다. 블러는 차이가 보이도록 아래 코드의 (5, 5)보다 강하게 적용했습니다.</figcaption></figure>
+  <h3>예제 코드: 다양한 데이터 증강 적용</h3>
+<pre>import cv2
+import numpy as np
+
+# 이미지 불러오기
+image = cv2.imread("image.jpg")
+
+if image is None:
+    raise FileNotFoundError("이미지를 찾을 수 없습니다.")
+
+height, width = image.shape[:2]
+
+# 1. 좌우 반전
+flipped = cv2.flip(image, 1)
+
+# 2. 30도 회전
+center = (width // 2, height // 2)
+
+matrix = cv2.getRotationMatrix2D(
+    center,
+    30,
+    1.0
+)
+
+rotated = cv2.warpAffine(
+    image,
+    matrix,
+    (width, height)
+)
+
+# 3. 크기 변경
+resized = cv2.resize(
+    image,
+    (224, 224)
+)
+
+# 4. 밝기 증가
+bright = cv2.convertScaleAbs(
+    image,
+    alpha=1.0,
+    beta=50
+)
+
+# 5. 블러
+blurred = cv2.GaussianBlur(
+    image,
+    (5, 5),
+    0
+)
+
+# 6. 가우시안 노이즈 추가
+noise = np.random.normal(
+    0, 20, image.shape
+)
+
+noisy = np.clip(
+    image.astype(np.float32) + noise,
+    0,
+    255
+).astype(np.uint8)
+
+# 결과 출력
+cv2.imshow("Original", image)
+cv2.imshow("Flipped", flipped)
+cv2.imshow("Rotated", rotated)
+cv2.imshow("Resized", resized)
+cv2.imshow("Bright", bright)
+cv2.imshow("Blurred", blurred)
+cv2.imshow("Noisy", noisy)
+
+cv2.waitKey(0)
+cv2.destroyAllWindows()</pre>
+  <h3>실습: 증강된 이미지 자동 저장하기</h3>
+  <p>데이터 증강은 일반적으로 딥러닝 모델을 학습시키기 전에 사용합니다. 다음 코드는 한 이미지에 여러 변형을 적용하고 결과를 파일로 저장합니다.</p>
+<pre>import cv2
+import os
+
+# 저장 폴더 생성
+os.makedirs("augmented", exist_ok=True)
+
+image = cv2.imread("image.jpg")
+
+if image is None:
+    raise FileNotFoundError("이미지를 찾을 수 없습니다.")
+
+height, width = image.shape[:2]
+
+# 회전 행렬
+matrix = cv2.getRotationMatrix2D(
+    (width // 2, height // 2),
+    15,
+    1.0
+)
+
+# 이미지 증강
+augmented_images = {
+    "original": image,
+    "flip": cv2.flip(image, 1),
+    "rotate": cv2.warpAffine(
+        image, matrix, (width, height)
+    ),
+    "bright": cv2.convertScaleAbs(
+        image, alpha=1.0, beta=40
+    ),
+    "blur": cv2.GaussianBlur(
+        image, (5, 5), 0
+    )
+}
+
+# 이미지 저장
+for name, img in augmented_images.items():
+    path = f"augmented/{name}.jpg"
+    cv2.imwrite(path, img)
+
+print("이미지 증강 완료!")</pre>
+</div></section>
+
+<section class="band" id="care"><div class="in">
+  <h2>주의: 정답이 달라지는 변형은 피해야 합니다</h2>
+  <p>데이터 증강을 무조건 많이 적용한다고 모델 성능이 좋아지는 것은 아닙니다.</p>
+  <div class="two" style="align-items:start">
+    <figure id="fig-six"><div class="row" style="--n:2">
+      <div><canvas data-s="six" data-f="none"></canvas><b>정답: 6</b></div>
+      <div><canvas data-s="six" data-f="turn"></canvas><b style="color:var(--red)">180도 회전하면 9처럼 보임</b></div>
+    </div><figcaption>숫자 인식에서는 회전만으로 원래 정답이 달라질 수 있습니다.</figcaption></figure>
+    <figure id="fig-bbox"><div class="row" style="--n:2">
+      <div><canvas data-f="box"></canvas><b>원본과 바운딩 박스</b></div>
+      <div><canvas data-f="flipbox"></canvas><b>반전 후</b><span><b style="display:inline;color:var(--red)">빨간 점선</b>: 옛 좌표 그대로<br><b style="display:inline;color:var(--blue)">파란 실선</b>: 함께 변환한 좌표</span></div>
+    </div><figcaption>객체 탐지 학습에서는 이미지를 회전하거나 반전할 때 박스 좌표도 함께 변환해야 합니다.</figcaption></figure>
+  </div>
+</div></section>
+</main>
+
+<script>
+{
+const $$=(s,r=document)=>[...r.querySelectorAll(s)];
+// 원본 Notion 그림의 12×12 픽셀값
+const face=`248 248 248 199 203 198 202 197 201 248 248 248
+248 245 203 198 202 197 201 196 200 204 245 245
+245 198 202 197 201 196 200 204 199 203 198 246
+202 197 201 196 200 204 199 203 198 202 197 201
+201 196 200 26 21 203 198 24 19 201 196 200
+200 204 199 25 20 202 197 23 18 200 204 199
+199 203 198 202 197 201 196 200 204 199 203 198
+198 202 47 201 196 200 204 199 203 48 202 197
+197 201 196 50 54 49 53 48 52 197 201 196
+248 200 204 199 203 198 202 197 201 196 200 248
+248 245 203 198 202 197 201 196 200 204 245 245
+245 246 246 197 201 196 200 204 199 245 246 246`.split(/\s+/).map(Number);
+document.querySelector('#fig-face .grid12').innerHTML=face.map(v=>`<i style="background:rgb(${v},${v},${v});color:${v<128?'#fff':'#222'}">${v}</i>`).join('');
+document.querySelector('#fig-numbers .grid12').innerHTML=face.map(v=>`<i>${v}</i>`).join('');
+document.querySelector('.bits').innerHTML=[128,64,32,16,8,4,2,1].map(v=>`<div><i style="display:block">1</i><small>${v}</small></div>`).join('');
+
+const W=480,H=320,BOX=[270,172,170,100];
+const mk=()=>{const c=document.createElement('canvas');c.width=W;c.height=H;return c};
+const poly=(g,c,p)=>{g.fillStyle=c;g.beginPath();p.forEach(q=>g.lineTo(...q));g.fill()};
+const disc=(g,c,x,y,r)=>{g.fillStyle=c;g.beginPath();g.arc(x,y,r,0,7);g.fill()};
+const rr=(g,c,x,y,w,h,r)=>{g.fillStyle=c;g.beginPath();g.roundRect(x,y,w,h,r);g.fill()};
+function road(x=280){
+  const c=mk(),g=c.getContext('2d'),s=g.createLinearGradient(0,0,0,200);
+  s.addColorStop(0,'#4aa3e0');s.addColorStop(1,'#d6eefb');g.fillStyle=s;g.fillRect(0,0,W,H);
+  disc(g,'#ffd84d',400,58,28);
+  [[90,60],[118,50],[146,62]].forEach(([a,b])=>disc(g,'#fff',a,b,20));
+  poly(g,'#8fb0cf',[[0,190],[90,105],[170,170],[270,85],[400,180],[480,130],[480,220],[0,220]]);
+  poly(g,'#fff',[[270,85],[245,106],[262,112],[274,104],[290,114],[299,106]]);
+  g.fillStyle='#5fae57';g.beginPath();g.moveTo(0,190);g.quadraticCurveTo(240,160,W,195);g.lineTo(W,H);g.lineTo(0,H);g.fill();
+  g.fillStyle='#4b4f5c';g.fillRect(0,238,W,H);
+  g.fillStyle='#f2f2ee';for(let i=10;i<W;i+=80)g.fillRect(i,288,44,6);
+  g.fillStyle='#7a4e2d';g.fillRect(62,160,14,70);
+  disc(g,'#2f7d3b',69,138,36);disc(g,'#3f9a4b',58,126,24);
+  g.save();g.translate(x,0);
+  g.fillStyle='rgba(0,0,0,.35)';g.beginPath();g.ellipse(75,264,82,7,0,0,7);g.fill();
+  poly(g,'#b81f24',[[26,218],[46,180],[98,180],[124,218]]);
+  poly(g,'#bfe4f5',[[37,216],[51,187],[70,187],[70,216]]);poly(g,'#bfe4f5',[[76,216],[76,187],[94,187],[113,216]]);
+  rr(g,'#e0322f',0,212,150,42,[12,18,8,8]);rr(g,'#a81a1d',0,238,150,16,[0,0,8,8]);
+  rr(g,'#fff3b0',138,220,12,10,3);
+  for(const q of[34,116]){disc(g,'#1d1f27',q,252,17);disc(g,'#c9ced8',q,252,8)}
+  g.restore();return c}
+function cam(){
+  const c=mk(),g=c.getContext('2d');g.fillStyle='#f3d9a8';g.fillRect(0,0,W,H);
+  rr(g,'#fff',28,30,120,110,4);rr(g,'#79c0e8',36,38,104,94,2);g.fillStyle='#fff';g.fillRect(85,38,6,94);
+  rr(g,'#8a5a36',372,110,90,8,2);rr(g,'#1746d1',382,62,14,48,2);rr(g,'#e0322f',398,70,12,40,2);rr(g,'#2f9e44',412,58,16,52,2);
+  rr(g,'#2b6f77',152,226,176,130,46);
+  g.strokeStyle='#2b6f77';g.lineWidth=36;g.lineCap='round';g.lineJoin='round';g.beginPath();g.moveTo(308,256);g.lineTo(356,232);g.lineTo(364,190);g.stroke();
+  g.strokeStyle='#eeb88f';g.lineWidth=11;for(const[a,b]of[[346,132],[360,124],[374,127],[388,138]]){g.beginPath();g.moveTo(366,164);g.lineTo(a,b);g.stroke()}disc(g,'#eeb88f',366,164,18);
+  rr(g,'#dba077',220,190,40,50,16);disc(g,'#3b2a25',240,122,62);rr(g,'#eeb88f',190,98,100,112,48);
+  g.fillStyle='#3b2a25';g.beginPath();g.ellipse(228,96,50,24,-.15,0,7);g.fill();
+  disc(g,'#231a18',219,148,6);disc(g,'#231a18',261,148,6);
+  g.strokeStyle='#9c3b34';g.lineWidth=5;g.beginPath();g.arc(240,164,19,.3,2.84);g.stroke();return c}
+function six(){const c=mk(),g=c.getContext('2d');g.fillStyle='#10172a';g.fillRect(0,0,W,H);g.fillStyle='#fff';g.font='bold 270px Arial,sans-serif';g.textAlign='center';g.textBaseline='middle';
+  const m=g.measureText('6');g.fillText('6',W/2,H/2+(m.actualBoundingBoxAscent-m.actualBoundingBoxDescent)/2);return c}
+const src={road,cam,six};
+
+const px=(s,f)=>{const c=mk(),g=c.getContext('2d');g.drawImage(s,0,0);const d=g.getImageData(0,0,W,H),a=d.data;
+  for(let i=0;i<a.length;i+=4){const o=f(a[i],a[i+1],a[i+2]);a[i]=o[0];a[i+1]=o[1];a[i+2]=o[2]}g.putImageData(d,0,0);return c};
+const lum=(r,g,b)=>.299*r+.587*g+.114*b;
+const rnd=()=>20*Math.sqrt(-2*Math.log(1-Math.random()))*Math.cos(2*Math.PI*Math.random());
+const draw=f=>s=>{const c=mk(),g=c.getContext('2d');f(g,s);return c};
+const frame=(g,b,col,dash=[])=>{g.setLineDash(dash);g.lineWidth=6;g.strokeStyle=col;g.strokeRect(...b)};
+const F={
+  none:s=>s,
+  red:s=>px(s,r=>[r,0,0]),green:s=>px(s,(r,g)=>[0,g,0]),blue:s=>px(s,(r,g,b)=>[0,0,b]),
+  swap:s=>px(s,(r,g,b)=>[b,g,r]),
+  gray:s=>px(s,(r,g,b)=>{const v=lum(r,g,b);return[v,v,v]}),
+  bright:s=>px(s,(r,g,b)=>[r+50,g+50,b+50]),
+  noise:s=>px(s,(r,g,b)=>[r+rnd(),g+rnd(),b+rnd()]),
+  flip:draw((g,s)=>{g.scale(-1,1);g.drawImage(s,-W,0)}),
+  turn:draw((g,s)=>{g.translate(W,H);g.rotate(Math.PI);g.drawImage(s,0,0)}),
+  // OpenCV의 양수 각도는 반시계 방향, 빈 곳은 검은색
+  rotate:draw((g,s)=>{g.fillRect(0,0,W,H);g.translate(W/2,H/2);g.rotate(-Math.PI/6);g.drawImage(s,-W/2,-H/2)}),
+  resize:draw((g,s)=>{g.fillStyle='#dfe4f3';g.fillRect(0,0,W,H);g.drawImage(s,128,48,224,224)}),
+  blur:draw((g,s)=>{g.drawImage(s,0,0);g.filter='blur(5px)';g.drawImage(s,0,0)}),
+  pixel:draw((g,s)=>{const t=mk();t.getContext('2d').drawImage(s,0,0,30,20);g.imageSmoothingEnabled=false;g.drawImage(t,0,0,30,20,0,0,W,H)}),
+  edge:s=>{const c=mk(),g=c.getContext('2d'),a=s.getContext('2d').getImageData(0,0,W,H).data,o=g.createImageData(W,H);
+    const L=(x,y)=>{const i=4*(y*W+x);return lum(a[i],a[i+1],a[i+2])};
+    for(let y=0;y<H;y++)for(let x=0;x<W;x++){const i=4*(y*W+x),v=x&&y&&x<W-1&&y<H-1?Math.hypot(L(x+1,y)-L(x-1,y),L(x,y+1)-L(x,y-1))*2:0;o.data[i]=o.data[i+1]=o.data[i+2]=v;o.data[i+3]=255}
+    g.putImageData(o,0,0);return c},
+  box:draw((g,s)=>{g.drawImage(s,0,0);frame(g,BOX,'#1746d1')}),
+  flipbox:draw((g,s)=>{g.drawImage(F.flip(s),0,0);frame(g,BOX,'#e0322f',[14,10]);const[x,y,w,h]=BOX;frame(g,[W-x-w,y,w,h],'#1746d1')})
+};
+document.querySelector('#frames').innerHTML=[0,10,20,30,40].map((n,i)=>`<div><canvas data-f="none" data-x="${10+i*78}"></canvas><b>프레임 ${n}</b><span>${(n/30).toFixed(2)}초</span></div>`).join('');
+for(const c of $$('canvas')){
+  c.width=W;c.height=H;const s=src[c.dataset.s||'road'](c.dataset.x?+c.dataset.x:undefined);
+  c.getContext('2d').drawImage(F[c.dataset.f](s),0,0);
+  c.setAttribute('role','img');c.setAttribute('aria-label',c.parentElement.querySelector('b').textContent+' 예시 그림');
+}
+for(const p of $$('pre')){
+  const text=p.textContent;p.innerHTML=p.innerHTML.replace(/#.*/g,m=>`<span class="c">${m}</span>`);
+  const d=document.createElement('div');d.className='code';p.replaceWith(d);d.append(p);
+  if(!text.startsWith('import'))continue;
+  const b=document.createElement('button');b.textContent='복사';d.append(b);
+  b.onclick=async()=>{try{await navigator.clipboard.writeText(text);b.textContent='복사됨'}catch{getSelection().selectAllChildren(p);b.textContent='Ctrl+C로 복사'}setTimeout(()=>b.textContent='복사',1800)};
+}
+}
+</script>
+</body>
+</html>
